@@ -1,7 +1,6 @@
 package api.steps;
 
 import api.model.order.OrderRootResponseDto;
-import api.model.order.OrdersCollectionResponseDto;
 import io.qameta.allure.Step;
 import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
@@ -26,7 +25,7 @@ public class Order {
     }
 
     @Step("Отправка запроса создания заказа пользователем")
-    public OrderRootResponseDto addOrderUser(String token, Map<String, Object> fields) {
+    public ValidatableResponse addOrderUser(String token, Map<String, Object> fields, ResponseSpecification recSpec) {
         return given()
                 .spec(specOrder)
                 .header("Authorization", "Bearer " + token)
@@ -35,13 +34,11 @@ public class Order {
                 .post("")
                 .then()
                 .log().all()
-                .spec(resSpec200)
-                .extract()
-                .as(OrderRootResponseDto.class);
+                .spec(recSpec);
     }
 
     @Step("Отправка запроса получения всех заказов одного пользователя {userId}")
-    public OrdersCollectionResponseDto getUserOrders(String userId, String token) {
+    public ValidatableResponse getUserOrders(String userId, String token, ResponseSpecification recSpec) {
         return given()
                 .spec(specUsers)
                 .header("Authorization", "Bearer " + token)
@@ -50,13 +47,11 @@ public class Order {
                 .get("{user_id}/orders")
                 .then()
                 .log().all()
-                .spec(resSpec200)
-                .extract()
-                .as(OrdersCollectionResponseDto.class);
+                .spec(recSpec);
     }
 
     @Step("Отправка запроса получения определенного заказа пользователя")
-    public OrderRootResponseDto getUserOrderById(String orderId, String token) {
+    public ValidatableResponse getUserOrderById(String orderId, String token, ResponseSpecification recSpec) {
         return given()
                 .spec(specOrder)
                 .header("Authorization", "Bearer " + token)
@@ -65,20 +60,20 @@ public class Order {
                 .get("{order_id}")
                 .then()
                 .log().all()
-                .spec(resSpec200)
-                .extract()
-                .as(OrderRootResponseDto.class);
+                .spec(recSpec);
     }
 
     @Step("Удаление заказа пользователя")
-    public ValidatableResponse deleteOrderById(String orderId, String token) {
+    public ValidatableResponse deleteOrderById(String orderId, String token, ResponseSpecification recSpec) {
         return given()
                 .spec(specOrder)
                 .header("Authorization", "Bearer " + token)
                 .pathParam("order_id", orderId)
                 .when()
                 .delete("{order_id}")
-                .then();
+                .then()
+                .log().all()
+                .spec(recSpec);
     }
 
     @Step("Отправка запроса отмены заказа пользователем")

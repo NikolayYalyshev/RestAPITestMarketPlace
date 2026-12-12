@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record OrderItemDto(String productId,
-                           int quantity) {
+                           int quantity,
+                           String priceCents) {
 
 }

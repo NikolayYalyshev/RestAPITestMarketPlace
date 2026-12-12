@@ -29,9 +29,7 @@ public class CatalogTests extends BaseTest{
     @ParameterizedTest(name = "Получение товара с ID: {0}")
     @MethodSource("api.providers.CatalogProvider#providerCatalog")
     public void testGetProduct(String productId, String brand) {
-        CatalogResponseDto responseDto = catalog.getProducts(productId);
-
-        // 2. Делаем assertions (проверки) над полями Java-объекта
+        CatalogResponseDto responseDto = catalog.getProduct(productId);
         assertAll("Проверка полей товаров",
                 () -> assertEquals(productId, responseDto.product().id(), "ID продукта несовпадает"),
                 () -> assertNotNull(responseDto.product(), "Вложенный объект 'product' не должен быть null"),
@@ -59,9 +57,8 @@ public class CatalogTests extends BaseTest{
     @Test
     void shouldGetProductsWithDefaultPagination() {
         Map<String, Object> noParams = Map.of();
-        ProductWithParamResponseDto response = catalog.getProducts(noParams);
+        ProductWithParamResponseDto response = catalog.getProduct(noParams);
         assertEquals(20, response.products().size());
-//        System.out.println(response.totalCount());
     }
 
     @DisplayName("Фильтрация товара")
@@ -72,12 +69,11 @@ public class CatalogTests extends BaseTest{
                 "brand", brand,
                 "page_size", pageSize
         );
-        ProductWithParamResponseDto response = catalog.getProducts(partialParams);
+        ProductWithParamResponseDto response = catalog.getProduct(partialParams);
 
         response.products().forEach(product ->
                 assertThat(product.brand()).isEqualTo(brand)
         );
-//        System.out.println(response.totalCount());
     }
 
     @DisplayName("Фильтрация товара")
@@ -93,7 +89,7 @@ public class CatalogTests extends BaseTest{
                 "q", q,
                 "sort", sort
         );
-        ProductWithParamResponseDto response = catalog.getProducts(allParams);
+        ProductWithParamResponseDto response = catalog.getProduct(allParams);
         assertThat(response.products()).isNotEmpty();
     }
 
@@ -117,6 +113,44 @@ public class CatalogTests extends BaseTest{
     public void testGetCategory() {
         CategoriesResponseDto response = catalog.getCategories();
         assertEquals(6, response.categories().size());
-
     }
+
+    @DisplayName("Фильтрация товара")
+    @ParameterizedTest(name = "Проверяем что сущетвует токен следующей страницы для: {0}")
+    @MethodSource("api.providers.CatalogProvider#providerCatalogWithParamBrand")
+    void shouldHasNextPageToken(String brand, int pageSize) {
+        Map<String, Object> partialParams = Map.of(
+                "brand", brand,
+                "page_size", pageSize
+        );
+        ProductWithParamResponseDto response = catalog.getProduct(partialParams);
+
+        assertThat(response.nextPageToken())
+                .as("Токен следующей страницы не должен быть пустым, так как товаров больше, чем размер страницы")
+                .isNotBlank();
+
+        assertThat(response.totalCount())
+                .as("Общее количество товаров должно быть 15")
+                .isEqualTo(15);
+
+        assertThat(response.nextPageToken())
+                .matches("^[a-zA-Z0-9+/]+={0,2}$");
+
+        Map<String, Object> nextParams = Map.of(
+                "brand", brand,
+                "page_size", pageSize,
+                "page_token", response.nextPageToken() // Передаем полученный токен
+        );
+
+        ProductWithParamResponseDto nextResponse = catalog.getProduct(nextParams);
+
+// 3. Проверки для второй (последней) страницы
+        assertThat(nextResponse.products())
+                .hasSize(5);
+
+        assertThat(nextResponse.nextPageToken())
+                .as("На последней странице токен должен быть null или пустой")
+                .isNullOrEmpty();
+    }
+
 }

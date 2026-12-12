@@ -1,7 +1,9 @@
 package api.steps;
 
-import api.model.Cart.CartResponseDto;
+import api.model.cart.CartResponseDto;
+import api.model.cart.ErrorCartDto;
 import io.qameta.allure.Step;
+import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
 import io.restassured.specification.ResponseSpecification;
 
@@ -21,7 +23,7 @@ public class Cart {
     }
 
     @Step("Отправка API запроса для получения товар пользователя добавленных в карзину")
-    public CartResponseDto getOrders(String userId, String token) {
+    public CartResponseDto getCarts(String userId, String token) {
         return given()
                 .spec(specUsers)
                 .header("Authorization", "Bearer " + token)
@@ -34,8 +36,8 @@ public class Cart {
                 .as(CartResponseDto.class);
     }
 
-    @Step("Отправка API запроса для добавления товара пользователя в карзину")
-    public CartResponseDto addItemInCart(String userId, String token, Map<String, Object> fields) {
+    @Step("Отправка API запроса для добавления товара пользователю в карзину")
+    public CartResponseDto addItemInCart(String userId, String token, Map<String, Object> fields, ResponseSpecification recSpec) {
         return given()
                 .spec(specUsers)
                 .header("Authorization", "Bearer " + token)
@@ -44,7 +46,8 @@ public class Cart {
                 .when()
                 .post("{user_id}/cart/items")
                 .then()
-                .spec(resSpec200)
+                .log().all()
+                .spec(recSpec)
                 .extract()
                 .as(CartResponseDto.class);
     }
@@ -81,7 +84,7 @@ public class Cart {
     }
 
     @Step("Отправка API запроса для добавления промокода к товарам")
-    public CartResponseDto addPromoInCart(String userId, String token, Map<String, Object> fields) {
+    public ValidatableResponse addPromoInCart(String userId, String token, Map<String, Object> fields, ResponseSpecification recSpec) {
         return given()
                 .spec(specUsers)
                 .header("Authorization", "Bearer " + token)
@@ -91,9 +94,7 @@ public class Cart {
                 .post("{user_id}/cart/promocode")
                 .then()
                 .log().all()
-                .spec(resSpec200)
-                .extract()
-                .as(CartResponseDto.class);
+                .spec(recSpec);
     }
 
     @Step("Отправка API запроса для удаления промокода из корзины")
@@ -109,5 +110,20 @@ public class Cart {
                 .spec(resSpec200)
                 .extract()
                 .as(CartResponseDto.class);
+    }
+
+    @Step("Отправка API запроса для добавления товара пользователю в карзину")
+    public ErrorCartDto addItemWithoutToken(String userId, Map<String, Object> fields, ResponseSpecification recSpec) {
+        return given()
+                .spec(specUsers)
+                .pathParam("user_id", userId)
+                .body(fields)
+                .when()
+                .post("{user_id}/cart/items")
+                .then()
+                .log().all()
+                .spec(recSpec)
+                .extract()
+                .as(ErrorCartDto.class);
     }
 }
