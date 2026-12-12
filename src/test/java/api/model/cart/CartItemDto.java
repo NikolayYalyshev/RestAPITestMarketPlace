@@ -1,4 +1,4 @@
-package api.model.Cart;
+package api.model.cart;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 

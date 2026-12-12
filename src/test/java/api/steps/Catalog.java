@@ -25,7 +25,7 @@ public class Catalog {
     }
 
     @Step("Отправка API запроса для получения товара с ID: {productId}")
-    public CatalogResponseDto getProducts(String productId) {
+    public CatalogResponseDto getProduct(String productId) {
         return given()
                 .spec(reqCatalog)
                 .pathParam("product_id", productId)
@@ -52,7 +52,7 @@ public class Catalog {
     }
 
     @Step("Отправка запроса с параметрами")
-    public ProductWithParamResponseDto getProducts(Map<String, Object> queryParams) {
+    public ProductWithParamResponseDto getProduct(Map<String, Object> queryParams) {
         return given()
                 .spec(reqCatalog)
                 .queryParams(queryParams)

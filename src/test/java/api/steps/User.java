@@ -14,62 +14,59 @@ import static io.restassured.RestAssured.given;
 public class User {
 
     private final RequestSpecification reqSpec;
-    private final ResponseSpecification resSpec200;
 
     // Конструктор принимает спецификации из BaseTest
-    public User(RequestSpecification reqSpec, ResponseSpecification resSpec200) {
+    public User(RequestSpecification reqSpec) {
         this.reqSpec = reqSpec;
-        this.resSpec200 = resSpec200;
     }
 
     @Step("Регистрация нового пользователя: {name} ({email})")
-    public UserResponseDto registerUser(String email, String password, String name) {
+    public ValidatableResponse registerUser(String email, String password, String name, ResponseSpecification resSpec) {
         return given()
                 .spec(reqSpec)
                 .body(new RegisterRequestDto(email, password, name))
                 .when()
                 .post("register")
                 .then()
-                .spec(resSpec200)
-                .extract()
-                .as(UserResponseDto.class);
+                .spec(resSpec);
     }
 
     @Step("Отправляем запрос для получения токена пользователя {email}")
-    public TokenResponseDto getUserToken(String email, String password){
+    public TokenResponseDto getUserToken(String email, String password, ResponseSpecification resSpec){
         return given()
                 .spec(reqSpec)
                 .body(new LoginRequestDto(email, password))
                 .when()
                 .post("login")
                 .then()
-                .spec(resSpec200)
+                .spec(resSpec)
                 .extract()
                 .as(TokenResponseDto.class);
     }
 
 
     @Step("Отправка API запроса для получения профиля пользователя с ID: {userId}")
-    public UserResponseDto getUserProfile(String userId) {
+    public UserResponseDto getUserProfile(String userId, ResponseSpecification resSpec) {
        return given()
                 .spec(reqSpec)                 // Базовые настройки (URL, JSON заголовки)
                 .pathParam("user_id", userId)  // Подстановка ID в URL
                 .when()
                 .get("{user_id}")    // Выполнение GET запроса
                 .then()
-                .spec(resSpec200)              // Проверка, что статус строго 200 ОК
+                .spec(resSpec)              // Проверка, что статус строго 200 ОК
                 .extract()                     // Извлечение данных
                 .as(UserResponseDto.class);    // Превращение JSON в Java-объект (Record)
     }
 
     @Step("Удаление пользователя с ID: {userId}")
-    public ValidatableResponse deleteUser(String userId, String token) {
+    public ValidatableResponse deleteUser(String userId, String token, ResponseSpecification resSpec) {
         return given()
                 .spec(reqSpec)
                 .header("Authorization", "Bearer " + token)
                 .pathParam("id", userId)
                 .when()
                 .delete("{id}")
-                .then();
+                .then()
+                .spec(resSpec);
     }
 }
